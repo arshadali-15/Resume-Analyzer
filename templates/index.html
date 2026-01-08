@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Resume Analyzer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="bg-gray-100 min-h-screen p-10">
+    <div class="max-w-5xl mx-auto bg-white p-8 rounded-xl shadow">
+      <h1 class="text-3xl font-bold text-center mb-6">Analyzer</h1>
+
+      <!-- Upload Form -->
+      <form id="upload-form" class="space-y-4" enctype="multipart/form-data">
+        <input
+          type="file"
+          id="resumes"
+          name="files"
+          accept=".pdf"
+          multiple
+          required
+          class="w-full p-2 border rounded"
+        />
+        <button
+          type="submit"
+          class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded w-full"
+        >
+          Analyze Resumes
+        </button>
+      </form>
+
+      <!-- Results Table -->
+      <h2 class="text-2xl font-semibold mt-8">Analysis Results</h2>
+      <div id="result-container" class="mt-4 hidden overflow-x-auto">
+        <table
+          class="table-auto w-full border-collapse border border-gray-300 text-left"
+        >
+          <thead>
+            <tr class="bg-gray-200">
+              <th class="border p-2">Applicant Name</th>
+              <th class="border p-2">Programming Score</th>
+              <th class="border p-2">Problem Solving Score</th>
+              <th class="border p-2">Communication Score</th>
+              <th class="border p-2">Strength</th>
+              <th class="border p-2">Weakness</th>
+              <th class="border p-2">Final Verdict</th>
+            </tr>
+          </thead>
+          <tbody id="result-table" class="text-sm"></tbody>
+        </table>
+
+        <button
+          id="download-btn"
+          class="mt-4 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded"
+        >
+          Download Excel File
+        </button>
+      </div>
+    </div>
+    <!-- Chatbot Section -->
+    <div class="bg-white p-8 rounded-xl shadow max-w-7xl mx-auto mt-10">
+      <p class="mb-2 text-gray-600">Ask questions about any uploaded resume.</p>
+
+      <select
+        id="resume-select"
+        class="border border-gray-800 p-2 rounded w-full mb-4"
+      >
+        <option value="" disabled selected>Select a resume</option>
+      </select>
+
+      <!-- Flex container for input + button -->
+      <div class="flex gap-2 mb-4">
+        <input
+          type="text"
+          id="question"
+          placeholder="Type your question..."
+          class="border p-2 rounded flex-grow border-gray-300"
+        />
+        <button
+          id="ask-btn"
+          class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded"
+        >
+          Ask
+        </button>
+      </div>
+
+      <h3 class="mt-4 font-semibold">🤖:</h3>
+      <pre id="chat-answer" class="bg-gray-100 p-2 rounded"></pre>
+    </div>
+
+    <script>
+      const resumeSelect = document.getElementById("resume-select");
+      const chatAnswer = document.getElementById("chat-answer");
+
+      // Upload and analyze resumes
+      document
+        .getElementById("upload-form")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          const fileInput = document.getElementById("resumes");
+          const resultDiv = document.getElementById("result-container");
+          const tableBody = document.getElementById("result-table");
+
+          if (!fileInput.files.length)
+            return alert("Please select at least one PDF.");
+
+          const formData = new FormData();
+          for (let i = 0; i < fileInput.files.length; i++) {
+            formData.append("files", fileInput.files[i]);
+          }
+
+          tableBody.innerHTML =
+            "<tr><td class='p-3' colspan='7'>Analyzing... Please wait</td></tr>";
+          resultDiv.classList.remove("hidden");
+
+          try {
+            const res = await fetch("/analyze", {
+              method: "POST",
+              body: formData,
+            });
+
+            if (!res.ok) {
+              const err = await res.json();
+              tableBody.innerHTML = `<tr><td class='p-3 text-red-600' colspan='7'>Error: ${err.detail}</td></tr>`;
+              return;
+            }
+
+            const data = await res.json();
+            tableBody.innerHTML = "";
+
+            // Populate results table
+            data.results.forEach((result) => {
+              tableBody.innerHTML += `
+              <tr>
+                  <td class="border p-2">${result.applicant_name}</td>
+                  <td class="border p-2">${result.programming_score}</td>
+                  <td class="border p-2">${result.problem_solving_score}</td>
+                  <td class="border p-2">${result.communication_score}</td>
+                  <td class="border p-2">${result.one_line_strength}</td>
+                  <td class="border p-2">${result.one_line_weakness}</td>
+                  <td class="border p-2">${result.final_verdict}</td>
+              </tr>`;
+            });
+
+            // Populate chatbot dropdown
+            resumeSelect.innerHTML = `<option value="" disabled selected>Select a resume</option>`;
+            data.results.forEach((result) => {
+              const opt = document.createElement("option");
+              opt.value = result.applicant_name;
+              opt.textContent = result.applicant_name;
+              resumeSelect.appendChild(opt);
+            });
+          } catch (err) {
+            tableBody.innerHTML = `<tr><td class='p-3 text-red-600' colspan='7'>${err.message}</td></tr>`;
+          }
+        });
+
+      // Download Excel
+      document.getElementById("download-btn").addEventListener("click", () => {
+        window.location.href = "/download-excel";
+      });
+
+      // Chatbot interaction
+      document.getElementById("ask-btn").addEventListener("click", async () => {
+        const filename = resumeSelect.value;
+        const question = document.getElementById("question").value.trim();
+        if (!filename || !question) {
+          document.getElementById("question").value = "";
+          return alert("Select resume and type a question.");
+        }
+
+        chatAnswer.textContent = "Thinking...";
+
+        try {
+          const res = await fetch("/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ filename, question }),
+          });
+
+          const data = await res.json();
+          chatAnswer.textContent = data.answer;
+        } catch (err) {
+          chatAnswer.textContent = "Error: " + err.message;
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,33 @@
+{% extends "layout.html" %}
+{% block content %}
+<div id="chatMessages" class="flex-1 overflow-y-auto p-6 flex flex-col gap-4 bg-gray-50 dark:bg-gray-800">
+    {% for msg in chat_reponses %}
+        {% if loop.index0 is even %}
+            <div class="self-end bg-indigo-600 text-white rounded-lg p-4 max-w-[70%] rounded-br-none">
+                {{ msg }}
+            </div>
+        {% else %}
+            <div class="self-start bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg p-4 max-w-[70%] rounded-bl-none">
+                {{ msg }}
+            </div>
+        {% endif %}
+    {% endfor %}
+</div>
+
+<!-- Typing indicator placeholder -->
+<div id="typingIndicator" class="p-4 text-gray-500 dark:text-gray-300 hidden">
+    Bot is typing...
+</div>
+
+<!-- Input form -->
+<footer class="p-4 bg-white dark:bg-gray-900 border-t border-gray-300 dark:border-gray-700 flex items-center gap-3">
+    <form method="POST" class="flex w-full gap-3">
+        <input name="user_input" type="text" placeholder="Type your message..." 
+               class="flex-1 px-4 py-3 rounded-full border border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100" />
+        <button type="submit" 
+                class="px-5 py-3 rounded-full bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white font-medium transition-colors">
+            Send
+        </button>
+    </form>
+</footer>
+{% endblock %}

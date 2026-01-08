@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Resume Analyser</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' }
+    </script>
+</head>
+<body class="h-screen flex flex-col bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-100">
+
+    <!-- Header -->
+    <header class="bg-indigo-600 dark:bg-gray-800 text-white py-4 px-6 shadow-md flex justify-between items-center">
+        <h1 class="text-xl font-semibold">AI Chatbot</h1>
+        <button id="toggleDark" class="px-3 py-1 bg-indigo-500 dark:bg-gray-700 rounded hover:bg-indigo-400 dark:hover:bg-gray-600 transition-colors">
+            Toggle Dark
+        </button>
+    </header>
+
+    <!-- Chat Area -->
+    <main class="flex-1 flex flex-col overflow-hidden">
+        <div id="chatMessages" class="flex-1 overflow-y-auto p-6 flex flex-col gap-4 bg-gray-50 dark:bg-gray-800">
+            {% for msg in chat_reponses %}
+                {% if loop.index0 is even %}
+                    <div class="self-end bg-indigo-600 text-white rounded-lg p-4 max-w-[70%] rounded-br-none break-words">
+                        {{ msg }}
+                    </div>
+                {% else %}
+                    <div class="self-start bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg p-4 max-w-[70%] rounded-bl-none break-words">
+                        {{ msg }}
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+
+        <!-- Typing indicator placeholder -->
+        <div id="typingIndicator" class="p-4 text-gray-500 dark:text-gray-300 hidden">
+            Bot is typing...
+        </div>
+    </main>
+
+    <!-- Input Area -->
+    <footer class="p-4 bg-white dark:bg-gray-900 border-t border-gray-300 dark:border-gray-700 flex items-center gap-3">
+        <form method="POST" class="flex w-full gap-3">
+            <input name="user_input" type="text" placeholder="Type your message..." 
+                   class="flex-1 px-4 py-3 rounded-full border border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100" />
+            <button type="submit" 
+                    class="px-5 py-3 rounded-full bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white font-medium transition-colors">
+                Send
+            </button>
+        </form>
+    </footer>
+
+    <script>
+        // Dark mode toggle
+        const toggleDark = document.getElementById('toggleDark');
+        const html = document.documentElement;
+        toggleDark.addEventListener('click', () => html.classList.toggle('dark'));
+    </script>
+</body>
+</html>
